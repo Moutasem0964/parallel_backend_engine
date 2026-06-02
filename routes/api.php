@@ -17,6 +17,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/demo/race-result/{productId}', [DemoController::class, 'raceResult']);
     Route::post('/demo/duplicate', [DemoController::class, 'duplicate']);
     Route::get('/demo/duplicate-result/{orderRef}', [DemoController::class, 'duplicateResult']);
+    Route::post('/demo/deadlock', [DemoController::class, 'deadlock']);
 
     Route::get('/system/metrics', [SystemController::class, 'metrics']);
     Route::get('/system/queue', [SystemController::class, 'queue']);

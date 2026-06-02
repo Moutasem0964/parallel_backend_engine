@@ -18,7 +18,6 @@ class ReportController extends Controller
         return response()->json([
             'message' => "Generation triggered for {$date}",
             'output' => Artisan::output(),
-            'next_step' => "GET /api/v1/reports/daily/{$date}",
         ], 202);
     }
 

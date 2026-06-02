@@ -30,16 +30,4 @@ class OrderController extends Controller
         ], 202);
     }
 
-    public function show(string $orderRef): JsonResponse
-    {
-        $order = Order::where('order_ref', $orderRef)
-            ->with('items.product')
-            ->first();
-
-        if (!$order) {
-            return response()->json(['message' => 'Order not found'], 404);
-        }
-
-        return response()->json($order);
-    }
 }

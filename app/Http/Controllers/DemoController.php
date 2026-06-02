@@ -82,7 +82,6 @@ class DemoController extends Controller
         return response()->json([
             'message' => "Dispatched ProcessOrder twice with same order_ref",
             'order_ref' => $orderRef,
-            'next_step' => 'Wait 2s then GET /api/v1/demo/duplicate-result/' . $orderRef,
         ], 202);
     }
 
@@ -97,20 +96,47 @@ class DemoController extends Controller
             'expected_orders' => $expected,
             'actual_orders' => $actual,
             'idempotent' => $actual === $expected,
-            'verdict' => $actual === $expected
-                ? 'IDEMPOTENT — duplicate dispatch was a safe no-op'
-                : "NOT IDEMPOTENT — {$actual} orders created, expected 1",
-            'orders' => $orders,
         ]);
     }
-
-    private function resetForRaceDemo(int $productId, int $stock): void
+    public function deadlock(Request $request): JsonResponse
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-        OrderItem::where('product_id', $productId)->delete();
-        Order::query()->delete();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        $request->validate([
+            'product_a' => 'required|integer|exists:products,id',
+            'product_b' => 'required|integer|exists:products,id|different:product_a',
+            'pairs' => 'nullable|integer|min:1|max:20',
+        ]);
 
-        Product::where('id', $productId)->update(['stock' => $stock]);
+        $productA = $request->integer('product_a');
+        $productB = $request->integer('product_b');
+        $pairs = $request->integer('pairs', 5);
+
+        Product::where('id', $productA)->update(['stock' => 1000]);
+        Product::where('id', $productB)->update(['stock' => 1000]);
+
+        $dispatched = [];
+
+        for ($i = 0; $i < $pairs; $i++) {
+            $orderRefX = Str::uuid()->toString();
+            ProcessOrder::dispatch($orderRefX, 1, [
+                ['product_id' => $productA, 'quantity' => 1],
+                ['product_id' => $productB, 'quantity' => 1],
+            ]);
+            $dispatched[] = ['order_ref' => $orderRefX, 'order_of_items' => 'A then B'];
+
+            $orderRefY = Str::uuid()->toString();
+            ProcessOrder::dispatch($orderRefY, 1, [
+                ['product_id' => $productB, 'quantity' => 1],
+                ['product_id' => $productA, 'quantity' => 1],
+            ]);
+            $dispatched[] = ['order_ref' => $orderRefY, 'order_of_items' => 'B then A'];
+        }
+
+        return response()->json([
+            'message' => "Dispatched {$pairs} order pairs with reversed item ordering",
+            'orders_dispatched' => count($dispatched),
+            'product_a_id' => $productA,
+            'product_b_id' => $productB,
+            'orders' => $dispatched,
+        ], 202);
     }
 }
