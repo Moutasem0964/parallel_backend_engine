@@ -32,7 +32,7 @@ Queue Job dispatched (Redis)
     └── ProcessSalesChunk: parallel chunk aggregation → atomic counter update
 ```
 
-**Stack:** Laravel 11 · PHP 8.3 · Redis (queue + monitoring) · SQLite (dev) · Laragon (Apache for concurrent HTTP)
+**Stack:** Laravel 13 · PHP 8.3 · Redis (queue + monitoring) · SQLite (dev) · Laragon (Apache for concurrent HTTP)
 
 **Key concepts demonstrated:** pessimistic locking, idempotent job processing, deadlock prevention via ordered resource acquisition, Little's Law for queue pool sizing, batch processing with per-chunk fault isolation and checkpointing.
 
