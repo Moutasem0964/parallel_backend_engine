@@ -11,6 +11,9 @@ use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Jobs\ChargePayment;
+use App\Services\PaymentGatewayService;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
 
 class DemoController extends Controller
@@ -138,5 +141,37 @@ class DemoController extends Controller
             'product_b_id' => $productB,
             'orders' => $dispatched,
         ], 202);
+    }
+    public function capacity(Request $request): JsonResponse
+    {
+        $attempts = (int) $request->input('attempts', 12);
+        Redis::del('cap:active', 'cap:samples', 'cap:throttled');
+
+        for ($i = 0; $i < $attempts; $i++) {
+            ChargePayment::dispatch('pay-' . Str::uuid()->toString());
+        }
+
+        return response()->json([
+            'dispatched'    => $attempts,
+            'gateway_limit' => PaymentGatewayService::MAX_CONCURRENT,
+            'next'          => 'GET /api/v1/demo/capacity-result after ~5s',
+        ]);
+    }
+
+    public function capacityResult(): JsonResponse
+    {
+        $samples = array_map('intval', Redis::lrange('cap:samples', 0, -1));
+        $peak    = $samples ? max($samples) : 0;
+        $limit   = PaymentGatewayService::MAX_CONCURRENT;
+
+        return response()->json([
+            'gateway_limit'             => $limit,
+            'peak_concurrency_observed' => $peak,
+            'charges_completed'         => count($samples),
+            'throttled'                 => (int) Redis::get('cap:throttled'),
+            'verdict'                   => $peak <= $limit
+                ? "PASS — never exceeded {$limit} concurrent calls"
+                : "FAIL — peak {$peak} exceeded {$limit}",
+        ]);
     }
 }

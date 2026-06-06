@@ -14,6 +14,8 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
+use App\Http\Controllers\ProductController;
 
 class ProcessOrder implements ShouldQueue
 {
@@ -57,7 +59,7 @@ class ProcessOrder implements ShouldQueue
                         ->lockForUpdate()
                         ->first();
 
-                     //usleep(10000000);
+                    //usleep(10000000);
 
                     if (!$product || $product->stock < $item['quantity']) {
                         throw new \RuntimeException(
@@ -84,6 +86,8 @@ class ProcessOrder implements ShouldQueue
             });
 
             $succeeded = true;
+            Cache::forget(ProductController::CATALOG_KEY);
+
         } catch (DeadlockException $e) {
             Log::channel('concurrency')->warning('deadlock — retrying', [
                 'order_ref' => $this->orderRef,

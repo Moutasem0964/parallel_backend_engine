@@ -6,6 +6,10 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SystemController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\LoadBalancerController;
+use App\Http\Controllers\BenchmarkController;
+
+
 
 
 Route::prefix('v1')->group(function () {
@@ -27,4 +31,18 @@ Route::prefix('v1')->group(function () {
 
     Route::post('/system/reset', [SystemController::class, 'reset']);
     Route::post('/system/reset-with-batch', [SystemController::class, 'resetWithBatch']);
+
+    Route::post('/demo/capacity',        [DemoController::class, 'capacity']);
+    Route::get('/demo/capacity-result',  [DemoController::class, 'capacityResult']);
+
+
+    Route::post('/lb/simulate', [LoadBalancerController::class, 'simulate']);
+    Route::get('/lb/stats',     [LoadBalancerController::class, 'stats']);
+    Route::post('/lb/health',   [LoadBalancerController::class, 'health']);
+    Route::post('/lb/reset',    [LoadBalancerController::class, 'reset']);
+
+
+    Route::post('/benchmark/contended', [BenchmarkController::class, 'contended']);
+    Route::post('/benchmark/spread',    [BenchmarkController::class, 'spread']);
+    Route::get('/benchmark/report',     [BenchmarkController::class, 'report']);
 });
