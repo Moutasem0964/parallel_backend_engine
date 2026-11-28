@@ -98,7 +98,7 @@ Cache-aside on the product catalog — **catalog cached, stock always read live*
 Order creation, stock decrements, and order-item inserts run in a single `DB::transaction` — all succeed or all roll back, even under concurrent access.
 
 ### 9 — Stress Test
-External load via Apache Bench against the async ingress:
+External load via Apache Bench (`ab`, bundled with Apache / Laragon under `bin/apache/.../bin/`) against the async ingress:
 
 ```bash
 # order.json: {"user_id":1,"items":[{"product_id":1,"quantity":1}]}
